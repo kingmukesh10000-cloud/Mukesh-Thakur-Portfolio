@@ -645,4 +645,132 @@
         WhatsAppFab,
         utils,
     };
+
+    // ============================================================
+// NeuroMap — Auth (login / register)
+// Talks to api/auth.php. Falls back to a local demo mode if the
+// PHP backend isn't running (e.g. opened via file:// for review).
+// ============================================================
+
+function showToast(msg, type){
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.style.background = type === 'error' ? 'rgba(241,97,95,0.95)' : 'rgba(20,24,38,0.97)';
+  t.style.border = '1px solid rgba(255,255,255,0.1)';
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function setAlert(id, msg){
+  const el = document.getElementById(id);
+  if(!el) return;
+  if(!msg){ el.classList.remove('show'); return; }
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+const DEMO_USER_KEY = 'neuromap_demo_user';
+
+function demoSignIn(name, email){
+  const user = { id: 1, name: name || 'Demo Student', email: email || 'demo@neuromap.app', demo: true };
+  localStorage.setItem(DEMO_USER_KEY, JSON.stringify(user));
+  return user;
+}
+
+async function postJSON(url, payload){
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    credentials: 'same-origin'
+  });
+  const contentType = res.headers.get('content-type') || '';
+  if(!contentType.includes('application/json')){
+    // No PHP backend at this URL (e.g. a static-only host like Vercel) —
+    // throw so callers fall back to demo mode instead of showing a fake error.
+    throw new Error('Backend not reachable (non-JSON response).');
+  }
+  const data = await res.json();
+  return { ok: res.ok, data };
+}
+
+// ---------------- LOGIN ----------------
+const loginForm = document.getElementById('loginForm');
+if(loginForm){
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAlert('loginAlert', '');
+    const btn = document.getElementById('loginBtn');
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    btn.disabled = true; btn.textContent = 'Logging in...';
+    try{
+      const { data } = await postJSON('api/auth.php?action=login', { email, password });
+      if(data.success){
+        showToast('Welcome back!');
+        setTimeout(() => window.location.href = 'dashboard.html', 500);
+      } else {
+        setAlert('loginAlert', data.message || 'Invalid email or password.');
+      }
+    } catch(err){
+      // Backend not reachable (likely reviewing without PHP running) — offer demo mode.
+      demoSignIn(null, email);
+      showToast('Backend not detected — continuing in demo mode.');
+      setTimeout(() => window.location.href = 'dashboard.html', 700);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Log in';
+    }
+  });
+}
+
+document.getElementById('demoLoginBtn')?.addEventListener('click', () => {
+  demoSignIn('Demo Student', 'demo@neuromap.app');
+  showToast('Signed in as demo user');
+  setTimeout(() => window.location.href = 'dashboard.html', 500);
+});
+
+// ---------------- REGISTER ----------------
+const registerForm = document.getElementById('registerForm');
+if(registerForm){
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setAlert('registerAlert', '');
+    const btn = document.getElementById('registerBtn');
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirm = document.getElementById('regConfirm').value;
+
+    if(password !== confirm){
+      setAlert('registerAlert', 'Passwords do not match.');
+      return;
+    }
+    if(password.length < 8){
+      setAlert('registerAlert', 'Password must be at least 8 characters.');
+      return;
+    }
+
+    btn.disabled = true; btn.textContent = 'Creating account...';
+    try{
+      const { data } = await postJSON('api/auth.php?action=register', { name, email, password });
+      if(data.success){
+        showToast('Account created!');
+        setTimeout(() => window.location.href = 'dashboard.html', 500);
+      } else {
+        setAlert('registerAlert', data.message || 'Could not create account.');
+      }
+    } catch(err){
+      demoSignIn(name, email);
+      showToast('Backend not detected — continuing in demo mode.');
+      setTimeout(() => window.location.href = 'dashboard.html', 700);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Create account';
+    }
+  });
+}
+
+
 })();
