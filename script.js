@@ -7,7 +7,7 @@
 
   const EMAIL = '685374mkt@gmail.com';
   // How long the intro screen stays before the Home page opens (in seconds).
-  const LOADER_SECONDS = 10;
+  const LOADER_SECONDS = 5;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
