@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mukesh-thakur.com.np/sitemap.xml
+Sitemap: https://mukesh-thakur.com.np
